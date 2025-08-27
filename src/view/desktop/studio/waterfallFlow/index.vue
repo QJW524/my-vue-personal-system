@@ -76,18 +76,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue'
-// import * as tf from '@tensorflow/tfjs'
-import * as faceapi from 'face-api.js'
-
-interface DetectedFace {
-  x: number
-  y: number
-  width: number
-  height: number
-  confidence: number
-  croppedImage: string
-}
+import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { faceDetectionService, type DetectedFace } from '@/utils/faceDetection'
 
 const fileInput = ref<HTMLInputElement>()
 const originalImg = ref<HTMLImageElement>()
@@ -146,15 +136,8 @@ const loadImage = (file: File) => {
 // 加载模型
 const loadModels = async () => {
   try {
-    let newDate = new Date().getTime()
-     await faceapi.nets.tinyFaceDetector.loadFromUri('/models')
-     await faceapi.nets.faceLandmark68Net.loadFromUri('/models')
-  // await faceapi.nets.tinyFaceDetector.loadFromUri('https://justadudewhohacks.github.io/face-api.js/models')
-   //await faceapi.nets.faceLandmark68Net.loadFromUri('https://justadudewhohacks.github.io/face-api.js/models')
-    let endDate = new Date().getTime()
-    console.log(((endDate - newDate)/1000).toFixed(2),'加载模型耗时')
+    await faceDetectionService.loadModels()
     isModelLoaded.value = true
-    console.log('模型加载完成')
   } catch (error) {
     console.error('模型加载失败:', error)
     alert('模型加载失败，请刷新页面重试')
@@ -185,32 +168,17 @@ const detectFaces = async () => {
     // }
 
     let newDate = new Date().getTime()
-    // 使用face-api.js检测人脸
-    const detections = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions())
-      .withFaceLandmarks()
+    // 使用封装服务检测人脸
+    const faces = await faceDetectionService.detectFaces(img)
     let endDate = new Date().getTime()
     console.log(((endDate - newDate)/1000).toFixed(2),'人脸检测耗时')
-    const faces: DetectedFace[] = detections.map((detection, index) => {
-      const { box } = detection.detection
-      const confidence = detection.detection.score || 0
-
-      return {
-        x: box.x,
-        y: box.y,
-        width: box.width,
-        height: box.height,
-        confidence,
-        croppedImage: ''
-      }
-    })
     console.log(faces,'faces')
 
     detectedFaces.value = faces
 
     // 生成裁剪图片
-    faces.forEach((face, index) => {
-      face.croppedImage = cropFaceFromImage(face, index)
-    })
+    const facesWithCrops = faceDetectionService.cropAllFaces(faces, img)
+    detectedFaces.value = facesWithCrops
 
     // 绘制检测框
     await nextTick()
@@ -239,31 +207,7 @@ const detectFaces = async () => {
   }
 }
 
-// 裁剪人脸图片
-const cropFaceFromImage = (face: DetectedFace, index: number): string => {
-  const canvas = document.createElement('canvas')
-  const ctx = canvas.getContext('2d')
-  if (!ctx || !originalImg.value) return ''
 
-  // 设置裁剪区域，稍微扩大一点以包含完整人脸
-  const padding = 20
-  const cropX = Math.max(0, face.x - padding)
-  const cropY = Math.max(0, face.y - padding)
-  const cropWidth = Math.min(face.width + padding * 2, originalImg.value.naturalWidth - cropX)
-  const cropHeight = Math.min(face.height + padding * 2, originalImg.value.naturalHeight - cropY)
-
-  canvas.width = cropWidth
-  canvas.height = cropHeight
-
-  // 绘制裁剪的人脸
-  ctx.drawImage(
-    originalImg.value,
-    cropX, cropY, cropWidth, cropHeight,
-    0, 0, cropWidth, cropHeight
-  )
-
-  return canvas.toDataURL()
-}
 
 // 清除检测框
 const clearDetectionBoxes = () => {
@@ -405,6 +349,38 @@ const resetImage = () => {
 onMounted(async () => {
   // await setupOptimalBackend()
   await loadModels()
+})
+
+// 组件销毁时清理资源
+onUnmounted(() => {
+  // 清理检测结果
+  detectedFaces.value = []
+  croppedFaces.value = []
+  selectedFaceIndex.value = -1
+
+  // 清理图片数据
+  originalImage.value = ''
+
+  // 清理 Canvas
+  if (detectionCanvas.value) {
+    const ctx = detectionCanvas.value.getContext('2d')
+    if (ctx) {
+      ctx.clearRect(0, 0, detectionCanvas.value.width, detectionCanvas.value.height)
+    }
+  }
+
+  // 清理文件输入
+  if (fileInput.value) {
+    fileInput.value.value = ''
+  }
+
+    // 重置模型状态
+  isModelLoaded.value = false
+
+  // 清理人脸检测服务
+  faceDetectionService.dispose()
+
+  console.log('人脸检测组件资源已清理')
 })
 </script>
 

@@ -33,7 +33,8 @@ const navList = ref<any>([
   { name: 'generate-language', path: 'generate-language' },
   { name: 'video-editor', path: 'video-editor' },
   { name: 'pdf-editor', path: 'pdf-editor' },
-  { name: 'waterfallFlow', path: 'waterfallFlow' }
+  { name: 'face-detection', path: 'waterfallFlow' },
+  { name: 'image-classification', path: 'imageClassification' }
 ])
 const clickMenuItem = (item: ListItem) => {
   router.push({name:item.path})

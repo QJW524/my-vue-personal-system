@@ -25,6 +25,7 @@ const videoEditor = () => import('@/view/desktop/videoEditor/index.vue');
 const pdfEditor = () => import('@/view/desktop/pdfEditor/index.vue');
 // const waterfallFlow = () => import('@/view/desktop/studio/waterfallFlow/index.vue');
 const waterfallFlow = () => import('@/view/desktop/studio/waterfallFlow/index.vue');
+const imageClassification = () => import('@/view/desktop/studio/imageClassification/index.vue');
 
 const photoEnhancer = () => import('@/view/desktop/photoEnhancer/index.vue'); // 导入 photoEnhance
 
@@ -82,6 +83,11 @@ const routes = [
         path: 'waterfallFlow',
         name: 'waterfallFlow',
         component: waterfallFlow,
+      },
+      {
+        path: 'imageClassification',
+        name: 'imageClassification',
+        component: imageClassification,
       }
     ],
   },
