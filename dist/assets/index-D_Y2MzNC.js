@@ -1,0 +1,1 @@
+import{H as r}from"./index-Bg5pjYp-.js";import{d as t,c as n,e,F as a,g as s,b as c}from"./index-CZ5zZHR_.js";const u=t({__name:"index",setup(m){return(_,p)=>{const o=s("router-view");return c(),n(a,null,[e(r),e(o)],64)}}});export{u as default};
